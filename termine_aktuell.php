@@ -30,6 +30,7 @@ include"include/meta.php";
 ?>
 <link rel="stylesheet" type="text/css" href="include/format.css">
 <link rel="stylesheet" type="text/css" href="include/print.css" media="print" />
+<link rel="stylesheet" type="text/css" href="css/termine_responsive.css">
 <style type="text/css">
 <!--
 
@@ -172,6 +173,7 @@ else
 }
 
   //Kategorie auswählen 2017-05-08     --> war mal Bundesland!  
+  echo "<div class=\"category-filter\">";
   echo "<form action=\"termine_aktuell.php\" method=\"post\">";
   echo "<b>Auswahl Kategorie: </b>";
   echo "<select name=\"land\"><option value =\"alle\"";
@@ -219,10 +221,10 @@ else
   echo "</select> <input type=\"submit\" value=\"ausf&uuml;hren\">";
 
   echo " &nbsp;&nbsp;<span class = \"big\">gew&auml;hlte Sicht: </span>".$auswahl_land;
-  
-    echo "<br><br>";
+  echo "</form>";
+  echo "</div>";
 	
-  // ENDE Kategorie 
+  // ENDE Kategorie
 
   $sql = "SELECT * FROM ff_termine WHERE Timestamp_datum >= '".$aktuelle_zeit."' and Geloescht <> 'J'".$sortierung." ORDER BY Datum ASC";
   $result = mysql_query($sql) OR die(mysql_error());
@@ -241,246 +243,159 @@ else
     
     $jahr_woche = $jahr."".$woche;
       
-
+  echo "<div class=\"termine-container\">";
   
-  echo"<table width = \"100%\" cellpadding=\"5px\" ><tr valign = \"top\" bgcolor = WhiteSmoke><th width = \"10%\">Datum</br>Wochentag</th><th width = \"7%\">Start Uhrzeit</th><th width = \"50%\">Beschreibung<br/>Ort</th><th width = \"15%\">Ende Termin<br/>Wochentag</th><th width = \"15%\">Eingestellt von<br/>Anmeldungen</th>";
-
-if($eingeloggt == 1)
-{
-  echo "<th width = \"5%\">Neu</th>";
-  echo "<th width = \"5%\">GPS<br>Daten</th>";
-}
-echo "</tr>";
+  $current_day = "";
+  $termine_array = array();
+  
+  // First, collect all appointments to determine last appointment of each day
+  while ($daten_temp=mysql_fetch_array($result, MYSQL_ASSOC))
+  {
+    $termine_array[] = $daten_temp;
+  }
     
       
-    while ($daten=mysql_fetch_array($result, MYSQL_ASSOC))
-    {      
-      $anzahl_termine++;
-	  //$datum=strtotime($daten['Datum']);  // Timestamp
-      $datum = $daten['Timestamp_datum'];
+  // Now process all appointments with card layout
+  for($i = 0; $i < count($termine_array); $i++)
+  {
+    $daten = $termine_array[$i];
+    $anzahl_termine++;
+    $datum = $daten['Timestamp_datum'];
+    
+    $weekday = date("w", $datum);
+    $weekdays = array("Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag");
+    $weekdayname = $weekdays[$weekday];
+    
+    // Check if this appointment should be displayed
+    if (($daten['Termin_Freigabe'] == '1') or ($daten['User_id'] == $user_id) or ($systemuser == "J"))
+    {
+      // Check for day change
+      $datum_formatted = strftime("%d.%m.%Y", $datum);
+      $day_key = $datum_formatted;
       
-      $weekday = date("w", $datum);
-      $weekdays = array("Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag");
-      $weekdayname = $weekdays[$weekday];
-      
-      $terminwoche = date("W", $datum);
-      
-      // Wochentag fuer Ermittlung Timestamp des Montags der Woche (wegen Jahreswechsel (53/2009 bis 2.01.2010!)
-      $wochentag = $weekday - 1;
-      if($weekday == 0)
-      {
-        $wochentag = 6;
-      }
-      $datum_montag = $datum - (60*60*24 * ($wochentag));
-      $terminjahr  = date("Y", $datum_montag);
-      
-      // Montag der letzten Woche ist schon KW 1 Folgejahr
-      if( (date("m", $datum_montag) == 12 ) and ($terminwoche == '01') )
-      {
-        $terminjahr = $terminjahr + 1;  
+      if ($current_day != $day_key) {
+        // New day - show day header
+        echo "<div class=\"day-header\">".$weekdayname.", ".$datum_formatted."</div>";
+        $current_day = $day_key;
       }
       
-      $terminjahr_woche = $terminjahr."".$terminwoche;
+      // Check if this is the last appointment of the day
+      $is_last_of_day = false;
+      if ($i + 1 < count($termine_array)) {
+        $next_datum = $termine_array[$i + 1]['Timestamp_datum'];
+        $next_day_key = strftime("%d.%m.%Y", $next_datum);
+        if ($next_day_key != $day_key) {
+          $is_last_of_day = true;
+        }
+      } else {
+        $is_last_of_day = true;
+      }
       
-      if($terminjahr_woche > $jahr_woche)
-      {
-        $jahr_woche = $terminjahr_woche;
-		if ($anzahl_termine > 1)
-		{	
-			echo "</table>";
-			//echo"<br/><b>Kalenderwoche: ".$terminwoche."/".$terminjahr."</b>";
-			echo "<br>";
-			
-			echo"<table width = \"100%\" cellpadding=\"5px\" ><tr valign = \"top\" bgcolor = 'WhiteSmoke' ><th width = \"10%\">Datum</br>Wochentag</th><th width = \"7%\">Start Uhrzeit</th><th width = \"50%\">Beschreibung<br/>Ort</th><th width = \"15%\">Ende Termin<br/>Wochentag</th><th width = \"15%\">Eingestellt von<br/>Anmeldungen</th>";
-			
-			if($eingeloggt == 1)
-			{
-			  echo "<th width = \"5%\">Neu</th>";
-			  echo "<th width = \"5%\">GPS<br>Daten</th>";
-			}
-			echo "</tr>";
-		}		
-		$nummer_termin_woche = 0;			// Zur Prüfung ob Tageswechsel in einer Woche vorliegt  2017-03-09
-		$wechsel_tag = 0;
-		$anzahl_wechsel = 0;
-	  } 
-      $nummer_termin_woche++;  // Zählt die Anzahl Termine einer Woche
-	  if (($daten['Termin_Freigabe'] == '1') or ($daten['User_id'] == $user_id) or ($systemuser == "J"))
-	  {	  
-		  if (($weekdayname <> $wochentag_merker) and ($nummer_termin_woche > 1))
-		  {
-			  $wechsel_tag = 1;
-			  $anzahl_wechsel++;
-			  $wochentag_merker = $weekdayname;
-		  }
-		  else
-		  {	
-			$wechsel_tag = 0;
-			$wochentag_merker = $weekdayname;
-		  }
-	  }	
-		//Termin ist noch nicht freigegeben
-		if ($daten['Termin_Freigabe'] == '0')
-		{ 
-			$hintergrundfarbe_zeile = 'bgcolor = yellow';
-		}	
-		else
-		{
-			$hintergrundfarbe_zeile = ' ';
-		}
-	  
-	  if (($daten['Termin_Freigabe'] == '1') or ($daten['User_id'] == $user_id) or ($systemuser == "J"))
-	  {	  
-		  echo"<tr $hintergrundfarbe_zeile"; 
-		  if ($wechsel_tag == 1)
-		  {
-			  echo $linie_wechsel_tag;
-			  
-		  }
-		  echo "><td valign= \"top\" width = \"10%\">";
-		  if (($wechsel_tag == 1) or ($nummer_termin_woche == 1) )
-		  {
-			  $datum = strftime ("%d.%m.%Y", $daten['Timestamp_datum']);
-			  echo $datum."<br>";
-			  echo $weekdayname;    //Wochentag nur in erste Zeile
-		  }  
-		  
-		  echo "</td><td  valign =\"top\" width = \"7%\">";
-			   
-		  if($daten['Timestamp_datum_bis'] == 0)
-		  {
-			$datum_bis = "Kein Endedatum vorh.";
-			$weekdaynamebis = "";
-		  }
-		  else
-		  {
-			$datumbis=strtotime($daten['Datum_bis']);
-			$weekdaybis = date("w", $datumbis);
-			$weekdaynamebis = $weekdays[$weekdaybis];  
-			$datum_bis = strftime ("%d.%m.%Y %H:%M", $daten['Timestamp_datum_bis']);    
-		  }
-		  
-		  $datum_von = strftime ("%d.%m.%Y %H:%M", $daten['Timestamp_datum']); 
-		  $uhrzeit_von = strftime ("%H:%M", $daten['Timestamp_datum']);
-				
-		echo $uhrzeit_von."</td>";
-
-		echo "<td valign= \"top\" width = \"50%\"><a href=\"termine_aktuell_detail.php?ID=".$daten['ID']."\" title=\"Details zum Termin aufrufen\">".linker($daten['Überschrift'])."</a><br/>".linker($daten['Ort'])."</td>";    
-		
-		  echo"<td valign =\"top\" width = \"15%\">".$datum_bis."<br/>".$weekdaynamebis."</td>";
-		  
-		  
-		  echo "<td valign = \"top\" width = \"15%\">";
-		  
-		  if($eingeloggt == 1)
-		  {
-			echo "<a href=\"portal/useranzeige.php?ID=".$daten['User_id']."&command=term\" title=\"Benutzerprofil aufrufen\">".$daten['User']."</a>";
-		  }
-		  else
-		  { 
-			echo $daten['User'];
-		  }
-		  
-		  $spendeiduser = $daten['User_id'];
-		  echo " ";
-		  include "include/sterne.php"; // Anzeige Sterne
-		  
-		  // Anzahl Teilnehmer ermitteln
-		  $anzahl = 0;
-		  $einsteller_angemeldet = 0;
-		  $einsteller = $daten['User_id'];
-				
-		  $sql2 = "SELECT * FROM ff_anmeldung WHERE ID_termin= '".$daten['ID']."' ";
-		  $result2 = mysql_query($sql2) OR die(mysql_error());
-		  if(mysql_num_rows($result2)) 
-		  {
-			while ($daten2=mysql_fetch_array($result2, MYSQL_ASSOC))
-			{
-			  if($daten2['User_id'] == $einsteller)
-			  {
-			  
-			   $einsteller_angemeldet = 1;  // Einsteller hat sich selbst angemeldet 
-			  }
-			  
-			  $anzahl = $anzahl + $daten2['Anzahl'];
-			}
-		  }
-		  if($einsteller_angemeldet == 0)
-		  {
-			$anzahl = $anzahl + 1;   //  Einsteller hinzurechnen, da nicht angemeldet.
-		  }
-		  
-		  echo "<br/>".$anzahl;
-		  
-		  if ($daten['Max_Teilnehmer'] > 0)
-		  {
-			echo " von max. ".$daten['Max_Teilnehmer'];
-		  }
-		  
-		  echo " Personen";
-		  
-		  echo "</td>";
-			   
-		  if($eingeloggt == 1)
-		  {
-			echo "<td align = \"center\" width = \"5%\">";
-			$sql3 = "SELECT * FROM ff_termine_chat WHERE Termin_id = '".$daten['ID']."' and Zeitstempel > '".$letzter_login."' and User_id != '".$user_id."' and Geloescht!= 'J'";
-			$result3 = mysql_query($sql3) OR die(mysql_error());
-			if(mysql_num_rows($result3)) 
-			{
-			  echo "<a href=\"termine_aktuell_detail.php?ID=".$daten['ID']."#chat\"><img src=\"bilder/chat.jpg\" alt=\"Neuer Chattext\" title=\"Nach Deinem letzten Login wurde mind. ein neuer Chat-Text erfasst.\"/></a>";
-			}    
-			
-			if($letzter_login < $daten['Ersterfassung'])
-			{
-			echo "<a href=\"termine_aktuell_detail.php?ID=".$daten['ID']."\"><img src=\"bilder/neu.gif\" width=\"30\" height=\"15\" alt=\"Neuer Termin\" title=\"Termin, der nach Deinem letzten Login erfasst wurde.\"/></a>";
-			}
-			echo "</td>";
-			
-			// GPS-Dateien
-			echo "<td align =\"center\">";
-			if($eingeloggt == 1) 
-			{
-			  if( ($user == $daten['User']) or ($systemuser == 'J') )  
-			  {
-				echo "<a href = \"portal/termine_gps_upload.php?ID=".$daten['ID']."\"><img src = \"bilder/GPS_up.jpg\" title = \"GPS-Dateien Upload\" alt = \"GPS-Dateien  Upload\" width = \"25\" hight = \"25\" /></a>";
-			  }          
-			  $neue_gps = 0;
-			  
-			  $sql4 = "SELECT * FROM ff_termine_bilder where Termin_id ='".$daten['ID']."' and Geloescht != 'J' and Gesperrt != 'J' and GPS_datei = 'J'";  
-			  $result4 = mysql_query($sql4) OR die(mysql_error());
-			  if(mysql_num_rows($result4)) 
-			  {         
-				echo "<a href = \"portal/termine_gps_anzeigen.php?ID=".$daten['ID']."\"><img src = \"bilder/GPS_down.jpg\" title = \"GPS-Dateien Download\" alt = \"GPS-Dateien Download\" width = \"25\" hight = \"25\" /></a>";
-				while ($daten4=mysql_fetch_array($result4, MYSQL_ASSOC))
-				  {
-				  if($daten4['Zeitstempel'] > $letzter_login)
-				  { 
-					$neue_gps = 1;
-				  }
-				}
-			  }
-			  if($neue_gps == 1)
-			  {
-				echo"<img src=\"bilder/neu.gif\" width=\"30\" height=\"15\" alt=\"Neue GPS-Dateien\" title=\"Neue GPS-Dateien vorhanden, die nach Deinem letzten Login hochgeladen wurden.\"/>";
-			  }
-			  
-			echo "</td></tr>";
-			}	
-		}
-	  }        
+      // Card classes
+      $card_class = "termin-card fade-in";
+      if ($daten['Termin_Freigabe'] == '0') {
+        $card_class .= " pending-approval";
+      }
+      if ($is_last_of_day) {
+        $card_class .= " last-of-day";
+      }
+      
+      echo "<div class=\"".$card_class."\">";
+      
+      // Category logo
+      echo "<div class=\"termin-logo\">";
+      $logo_path = "";
+      if ($daten['Land'] > 0) {
+        // Try to get logo from database
+        $sql_logo = "SELECT Logo_pfad FROM ff_land WHERE Land_id = '".$daten['Land']."'";
+        $result_logo = mysql_query($sql_logo);
+        if($result_logo && mysql_num_rows($result_logo)) {
+          $logo_data = mysql_fetch_assoc($result_logo);
+          if (!empty($logo_data['Logo_pfad']) && file_exists($logo_data['Logo_pfad'])) {
+            $logo_path = $logo_data['Logo_pfad'];
+          }
+        }
+      }
+      
+      if (!empty($logo_path)) {
+        echo "<img src=\"".$logo_path."\" alt=\"Kategorie Logo\">";
+      } else {
+        // Placeholder logo
+        $initial = substr($daten['Überschrift'], 0, 1);
+        echo "<div class=\"termin-logo-placeholder\">".$initial."</div>";
+      }
+      echo "</div>";
+      
+      // Content area
+      echo "<div class=\"termin-content\">";
+      
+      // Row 1: Description and Start Time
+      echo "<div class=\"termin-row-1\">";
+      echo "<div class=\"termin-beschreibung\">";
+      echo "<a href=\"termine_aktuell_detail.php?ID=".$daten['ID']."\" title=\"Details zum Termin aufrufen\">".linker($daten['Überschrift'])."</a>";
+      if($eingeloggt == 1 && isset($letzter_login) && $letzter_login < $daten['Ersterfassung']) {
+        echo "<span class=\"termin-neu\">NEU</span>";
+      }
+      echo "</div>";
+      $uhrzeit_von = strftime("%H:%M", $datum);
+      echo "<div class=\"termin-startzeit\">".$uhrzeit_von."</div>";
+      echo "</div>";
+      
+      // Row 2: Location
+      echo "<div class=\"termin-row-2\">";
+      echo "<div class=\"termin-ort\">".linker($daten['Ort'])."</div>";
+      echo "</div>";
+      
+      // Row 3: Creator and Registrations
+      echo "<div class=\"termin-row-3\">";
+      echo "<div class=\"termin-ersteller\">";
+      if($eingeloggt == 1) {
+        echo "<a href=\"portal/useranzeige.php?ID=".$daten['User_id']."&command=term\" title=\"Benutzerprofil aufrufen\">".$daten['User']."</a>";
+      } else {
+        echo $daten['User'];
+      }
+      echo "</div>";
+      
+      // Calculate number of participants
+      $anzahl = 0;
+      $einsteller_angemeldet = 0;
+      $einsteller = $daten['User_id'];
+      
+      $sql2 = "SELECT * FROM ff_anmeldung WHERE ID_termin= '".$daten['ID']."' ";
+      $result2 = mysql_query($sql2) OR die(mysql_error());
+      if(mysql_num_rows($result2)) {
+        while ($daten2=mysql_fetch_array($result2, MYSQL_ASSOC)) {
+          if($daten2['User_id'] == $einsteller) {
+            $einsteller_angemeldet = 1;
+          }
+          $anzahl = $anzahl + $daten2['Anzahl'];
+        }
+      }
+      if($einsteller_angemeldet == 0) {
+        $anzahl = $anzahl + 1;
+      }
+      
+      echo "<div class=\"termin-anmeldungen\">";
+      echo $anzahl;
+      if ($daten['Max_Teilnehmer'] > 0) {
+        echo " / ".$daten['Max_Teilnehmer'];
+      }
+      echo " Personen";
+      echo "</div>";
+      echo "</div>";
+      
+      echo "</div>"; // End termin-content
+      echo "</div>"; // End termin-card
     }
+  }
+  echo "</div>"; // End termine-container
   }
   else
   {
     echo "<p class =\"big\">Sorry, kein aktueller oder zuk&uuml;nftiger Termin / Event zur Auswahl vorhanden!<br/><br/>Wie w&auml;re es, wenn Du ein Event eintragen w&uuml;rdest???</p>";
-  }  
-  echo "<table>";  
+  }
 
 ?>
-
-
-</table>
 
 </body>
 </div>
