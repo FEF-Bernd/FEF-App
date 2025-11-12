@@ -1,0 +1,304 @@
+/**
+ * Responsive Appointment Display Styles
+ * Mobile-first design with Apple system fonts
+ */
+
+/* Base styles - Apple system font */
+body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-size: 12pt;
+    color: #000000;
+}
+
+/* Container for all appointments */
+.termine-container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 10px;
+}
+
+/* Day header - full weekday name and date */
+.day-header {
+    font-weight: bold;
+    font-size: 14pt;
+    margin: 20px 0 15px 0;
+    text-align: left;
+    color: #000000;
+}
+
+/* Appointment card */
+.termin-card {
+    display: flex;
+    background: #ffffff;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    padding: 15px;
+    margin-bottom: 15px;
+    transition: box-shadow 0.3s ease;
+}
+
+.termin-card:hover {
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+/* Last card of the day - add separator line */
+.termin-card.last-of-day {
+    margin-bottom: 10px;
+    padding-bottom: 20px;
+    border-bottom: 2px solid #d3d3d3;
+}
+
+/* Category logo container */
+.termin-logo {
+    flex-shrink: 0;
+    width: 100px;
+    height: 100px;
+    margin-right: 20px;
+}
+
+.termin-logo img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    border-radius: 8px;
+}
+
+/* Placeholder logo if none exists */
+.termin-logo-placeholder {
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 40px;
+    color: white;
+    font-weight: bold;
+}
+
+/* Content area (right side of card) */
+.termin-content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+/* Row 1: Description and Start Time */
+.termin-row-1 {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 15px;
+}
+
+.termin-beschreibung {
+    color: #0071C1;
+    font-weight: 500;
+    font-size: 13pt;
+    flex: 1;
+}
+
+.termin-beschreibung a {
+    color: #0071C1;
+    text-decoration: none;
+}
+
+.termin-beschreibung a:hover {
+    text-decoration: underline;
+}
+
+.termin-startzeit {
+    color: #000000;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+/* Row 2: Location */
+.termin-row-2 {
+    color: #000000;
+}
+
+.termin-ort {
+    font-size: 11pt;
+}
+
+/* Row 3: Creator and Registrations */
+.termin-row-3 {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+}
+
+.termin-ersteller {
+    color: #000000;
+    flex: 1;
+}
+
+.termin-ersteller a {
+    color: #0071C1;
+    text-decoration: none;
+}
+
+.termin-ersteller a:hover {
+    text-decoration: underline;
+}
+
+.termin-anmeldungen {
+    color: #000000;
+    white-space: nowrap;
+    text-align: right;
+}
+
+/* New indicator */
+.termin-neu {
+    display: inline-block;
+    background: #ff4444;
+    color: white;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 9pt;
+    font-weight: bold;
+    margin-left: 8px;
+}
+
+/* Not yet approved - yellow background */
+.termin-card.pending-approval {
+    background: #fffacd;
+}
+
+/* User registrations section (if shown at top) */
+.user-anmeldungen {
+    background: #f5f5f5;
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 30px;
+}
+
+.user-anmeldungen h1 {
+    font-size: 16pt;
+    margin-top: 0;
+    margin-bottom: 15px;
+    color: #000000;
+}
+
+/* Category filter section */
+.category-filter {
+    margin: 20px 0;
+    padding: 15px;
+    background: #f9f9f9;
+    border-radius: 8px;
+}
+
+.category-filter select {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-size: 12pt;
+    padding: 8px 12px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    margin-right: 10px;
+}
+
+.category-filter input[type="submit"] {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-size: 12pt;
+    padding: 8px 20px;
+    background: #0071C1;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.category-filter input[type="submit"]:hover {
+    background: #005a9c;
+}
+
+/* Responsive breakpoints */
+@media (max-width: 600px) {
+    .termin-card {
+        flex-direction: column;
+        padding: 12px;
+    }
+    
+    .termin-logo {
+        width: 80px;
+        height: 80px;
+        margin-right: 0;
+        margin-bottom: 12px;
+        align-self: center;
+    }
+    
+    .termin-row-1 {
+        flex-direction: column;
+        gap: 8px;
+    }
+    
+    .termin-startzeit {
+        align-self: flex-start;
+    }
+    
+    .termin-row-3 {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+    }
+    
+    .termin-anmeldungen {
+        text-align: left;
+    }
+    
+    .day-header {
+        font-size: 13pt;
+    }
+    
+    .termine-container {
+        padding: 5px;
+    }
+}
+
+@media (min-width: 601px) and (max-width: 900px) {
+    .termin-logo {
+        width: 90px;
+        height: 90px;
+    }
+    
+    .termine-container {
+        padding: 15px;
+    }
+}
+
+@media (min-width: 901px) {
+    .termine-container {
+        padding: 20px;
+    }
+}
+
+/* Loading animation for scroll-loading */
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.termin-card.fade-in {
+    animation: fadeIn 0.3s ease-in;
+}
+
+/* No horizontal scroll */
+html, body {
+    overflow-x: hidden;
+    max-width: 100%;
+}
+
+.termin-content * {
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+}
